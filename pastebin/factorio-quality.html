@@ -1,0 +1,455 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Factorio: Is recycling worth it for legendary quality modules?</title><style>:root{color-scheme:light dark;--bg:#fbf8f2;--paper:#fffefa;--ink:#262031;--accent:#65428b;--muted:#655e70;--rule:#dcd4e0}
+@media(prefers-color-scheme:dark){:root{--bg:#19171f;--paper:#24212e;--ink:#f4eee6;--accent:#cdb0fc;--muted:#bbb2c4;--rule:#42384e}}
+*{box-sizing:border-box}html{scroll-padding-top:1.5rem}body{margin:auto;padding:0 5vw 5rem;background:var(--bg);color:var(--ink);font:17px/1.68 system-ui,sans-serif;overflow-wrap:anywhere}a{color:var(--accent);text-underline-offset:.2em}header,.layout{max-width:1120px;margin:auto}header{display:flex;justify-content:space-between;padding:1.4rem 0;border-bottom:1px solid var(--rule);font-size:.9rem}.layout{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:5vw;padding-top:2.4rem}main{max-width:44rem;min-width:0}nav{position:sticky;top:1.4rem;max-height:90vh;overflow:auto;font: .88rem/1.35 system-ui}nav a{display:block;padding:.42rem 0;text-decoration:none;color:var(--muted)}nav a:hover{text-decoration:underline;color:var(--accent)}nav .h3{padding-left:1rem}b{display:block;color:var(--accent);text-transform:uppercase;font:700 .73rem system-ui;letter-spacing:.16em;margin-bottom:.9rem}h1,h2,h3{font-family:Georgia,serif;line-height:1.12;letter-spacing:-.025em;text-wrap:balance}h1{margin:0 0 1.1rem;font-size:clamp(2.5rem,6vw,4rem)}h2{margin:2.2em 0 .6em;font-size:1.75em}h2:target,h3:target{color:var(--accent)}article>p:first-of-type{color:var(--muted)}blockquote{margin:2rem 0;padding:.25rem 1.4rem;border-left:3px solid var(--accent);background:var(--paper)}table,pre{display:block;max-width:100%;overflow:auto;background:var(--paper);font-size:.9em;border-collapse:collapse}pre{padding:1.2rem}th,td{padding:.7rem;border:1px solid var(--rule);min-width:8rem;vertical-align:top;text-align:left}th{color:var(--accent)}li+li{margin:.6em 0}.index{margin:10vh auto}input,.card{display:block;width:100%;font:inherit;padding:1rem 1.2rem;border:1px solid var(--rule);background:var(--paper);border-radius:.8rem;margin-bottom:1rem;text-decoration:none}input{margin:2rem 0}small{display:block;color:var(--muted);margin-top:.4rem}.card:hover{border-color:var(--accent)}@media(max-width:820px){.layout{display:flex;flex-direction:column;gap:2rem}nav{position:static;max-height:10rem;border-bottom:1px solid var(--rule)}body{font-size:16px}}@media print{aside,header,main>a{display:none}.layout{display:block}body{background:white;color:black}table,pre{overflow:visible}}
+</style><body><header><a href="/pastebin/">← Pastebin</a><a href="factorio-quality.md" download>Markdown ↓</a></header><div class="layout"><aside><nav aria-label="Contents"><b>Contents</b><a class="h2" href="#s1">1. How quality actually works</a><a class="h2" href="#s2">2. But doesn’t recycling destroy 75% of everything?</a><a class="h2" href="#s3">3. Let’s actually make some legendary quality module 3s</a><a class="h3" href="#s4">Factory A: Just stamp out more production</a><a class="h3" href="#s5">Factory B: Recycle everything that’s not legendary</a><a class="h3" href="#s6">Head-to-head comparison</a><a class="h2" href="#s7">4. Okay, but it’s a megabase. What if resources are practically infinite?</a><a class="h2" href="#s8">5. What if you want to keep some of your modules?</a><a class="h2" href="#s9">6. What about bootstrapping, before you have legendary modules?</a><a class="h2" href="#s10">7. Why the maths works out so dramatically</a><a class="h2" href="#s11">8. Is recycling <em>ever</em> a waste?</a><a class="h2" href="#s12">Verdict</a></nav></aside><main><article><h1 id="s0">Factorio: Is recycling worth it for legendary quality modules?</h1>
+<p><strong>Faith is right about the underlying mechanic, and recycling is absolutely worth doing if your objective is to produce legendary modules.</strong> In fact, the difference is considerably larger than I expected.</p>
+<p>I checked your installed Factorio 2.1.28 game files and wrote a little mathematical model of a Space Age quality module 3 production line, including recycling, productivity, and repeatedly crafting with the recovered ingredients.</p>
+<p>The headline result: <strong>with fully kitted-out endgame machines, recycling can produce roughly 72 times as many legendary quality module 3s from the same fresh ingredients.</strong></p>
+<p>And that’s accounting for the fact that recycling destroys 75% of your ingredients.</p>
+<h2 id="s1">1. How quality actually works</h2>
+<p>Faith said:</p>
+<blockquote>
+<p>so if im recycling my epic modules my chance is just a flat 10% instead of 30% –&gt; 10% –&gt; 10% –&gt; 10%</p>
+</blockquote>
+<p>Almost! It’s actually <strong>even better than that.</strong></p>
+<p>The first upgrade roll uses the machine’s quality bonus. Every <em>subsequent</em> upgrade roll has a 10% chance.</p>
+<p>I verified this in the game’s <code>quality/prototypes/quality.lua</code>, where the quality levels have:</p>
+<pre class="lua"><code>next_probability = 1,
+chain_probability = 0.1,</code></pre>
+<p>So, assuming a machine with a 30% quality bonus, your probability of producing legendary is:</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 21%" />
+<col style="width: 21%" />
+<col style="width: 28%" />
+<col style="width: 28%" />
+</colgroup>
+<thead>
+<tr>
+<th>Starting quality</th>
+<th>Required rolls</th>
+<th style="text-align: right;">Legendary chance</th>
+<th style="text-align: right;">Average outputs per legendary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>⚪ Normal</td>
+<td>30% × 10% × 10% × 10%</td>
+<td style="text-align: right;">0.03%</td>
+<td style="text-align: right;">3,333</td>
+</tr>
+<tr>
+<td>🟢 Uncommon</td>
+<td>30% × 10% × 10%</td>
+<td style="text-align: right;">0.3%</td>
+<td style="text-align: right;">333</td>
+</tr>
+<tr>
+<td>🔵 Rare</td>
+<td>30% × 10%</td>
+<td style="text-align: right;">3%</td>
+<td style="text-align: right;">33.3</td>
+</tr>
+<tr>
+<td>🟣 Epic</td>
+<td>30%</td>
+<td style="text-align: right;"><strong>30%</strong></td>
+<td style="text-align: right;">3.33</td>
+</tr>
+<tr>
+<td>🟠 Legendary</td>
+<td>None</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<p>The important thing is that <strong>the first roll resets every time you perform another crafting or recycling operation.</strong></p>
+<p>An epic item going through a machine with 30% quality has a 30% chance of upgrading, not 10%.</p>
+<p>Consequently, an epic ingredient is 1,000 times as likely to produce a legendary output as a normal ingredient on the next craft.</p>
+<p>That’s what makes preserving intermediate qualities so powerful.</p>
+<h2 id="s2">2. But doesn’t recycling destroy 75% of everything?</h2>
+<p>Yes. This is the strongest argument against recycling, and it’s a legitimate consideration.</p>
+<p>From your installed game’s <code>recycler/recycling.lua</code>:</p>
+<pre class="lua"><code>local final_probability = 4 * result_count * (ingredient.result_count or 1)</code></pre>
+<p>For ordinary single-output recipes, you get back 25% of each ingredient on average.</p>
+<p>However, quality module 3s can be made in an <strong>electromagnetic plant</strong>, which has:</p>
+<ul>
+<li>50% inherent productivity</li>
+<li>5 module slots</li>
+<li>2 base crafting speed</li>
+</ul>
+<p>And the recycler has:</p>
+<ul>
+<li>4 module slots</li>
+<li>0.5 base crafting speed</li>
+<li>A recycling recipe that takes 1/16th of the original recipe’s crafting time</li>
+</ul>
+<p>All verified from your game files.</p>
+<p>This means that every time you recycle and recraft a batch of modules, you retain, on average:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.25</mn><mo>×</mo><mn>1.5</mn><mo>=</mo><mn>0.375</mn></mrow><annotation encoding="application/x-tex">
+0.25 \times 1.5 = 0.375
+</annotation></semantics></math></p>
+<p><strong>37.5% of the previous generation’s output</strong>, assuming none were removed as legendary.</p>
+<p>But those remaining outputs can be of substantially higher quality, and you get <em>two opportunities</em> to increase their quality per cycle: once in the recycler and once in the electromagnetic plant.</p>
+<p>That’s the tradeoff.</p>
+<h2 id="s3">3. Let’s actually make some legendary quality module 3s</h2>
+<p>The Space Age recipe for a quality module 3 is:</p>
+<table>
+<thead>
+<tr>
+<th>Ingredient</th>
+<th style="text-align: right;">Quantity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quality module 2</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>Advanced circuit</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>Processing unit</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>Superconductor</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<p>Let’s give both competing factories exactly the same starting resources:</p>
+<ul>
+<li>40,000 normal quality module 2s</li>
+<li>50,000 normal red circuits</li>
+<li>50,000 normal blue circuits</li>
+<li>10,000 normal superconductors</li>
+</ul>
+<p>That’s enough for <strong>10,000 fresh crafts</strong>, or 15,000 output modules after the electromagnetic plant’s productivity bonus.</p>
+<p>We’ll assume: - All quality levels are researched. - Electromagnetic plants and recyclers are filled with legendary quality module 3s. - Approximately 31.25% crafting quality and 25% recycling quality. - No speed beacons interfering with quality. - Legendary outputs are removed immediately. - Recovered ingredients are sorted by quality and pooled to craft more modules of the corresponding quality. - Sufficient scale that fractional ingredient leftovers aren’t a significant issue.</p>
+<h3 id="s4">Factory A: Just stamp out more production</h3>
+<p>Craft everything once. Keep the legendaries. Don’t recycle.</p>
+<p>The expected output is:</p>
+<table>
+<thead>
+<tr>
+<th>Quality</th>
+<th style="text-align: right;">Expected modules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>⚪ Normal</td>
+<td style="text-align: right;">10,312.50</td>
+</tr>
+<tr>
+<td>🟢 Uncommon</td>
+<td style="text-align: right;">4,218.75</td>
+</tr>
+<tr>
+<td>🔵 Rare</td>
+<td style="text-align: right;">421.88</td>
+</tr>
+<tr>
+<td>🟣 Epic</td>
+<td style="text-align: right;">42.19</td>
+</tr>
+<tr>
+<td>🟠 Legendary</td>
+<td style="text-align: right;"><strong>4.69</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Congratulations, you have somewhere between four and five legendary modules and an absolutely enormous pile of unwanted modules.</p>
+<h3 id="s5">Factory B: Recycle everything that’s not legendary</h3>
+<p>Same starting ingredients, but we feed unwanted products into quality-equipped recyclers, sort the resulting ingredients, and recraft them until they’re either legendary or lost to recycling.</p>
+<pre class="text"><code>             Fresh normal ingredients
+                        │
+                        ▼
+           ┌─────────────────────────┐
+       ┌──►│  Electromagnetic plants │
+       │   │  sorted by quality      │
+       │   └────────────┬────────────┘
+       │                │
+       │                ├──── Legendary ───► OUTPUT
+       │                │
+       │                ▼
+       │   ┌─────────────────────────┐
+       │   │       Recyclers         │
+       │   │   with quality modules  │
+       │   └────────────┬────────────┘
+       │                │
+       └────────────────┘
+          Recovered ingredients
+          sorted by quality</code></pre>
+<p>The expected final result is <strong>338.21 legendary quality module 3s.</strong></p>
+<h3 id="s6">Head-to-head comparison</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">No recycling</th>
+<th style="text-align: right;">Full recycling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fresh recipe ingredient sets</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: right;">10,000</td>
+</tr>
+<tr>
+<td>Total crafting operations</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: right;">15,865</td>
+</tr>
+<tr>
+<td>Total recycling operations</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">23,459</td>
+</tr>
+<tr>
+<td>Legendary modules produced</td>
+<td style="text-align: right;">4.69</td>
+<td style="text-align: right;"><strong>338.21</strong></td>
+</tr>
+<tr>
+<td>Fresh ingredient sets per legendary</td>
+<td style="text-align: right;">2,133</td>
+<td style="text-align: right;"><strong>29.57</strong></td>
+</tr>
+<tr>
+<td>Relative legendary yield</td>
+<td style="text-align: right;">1×</td>
+<td style="text-align: right;"><strong>72.15×</strong></td>
+</tr>
+</tbody>
+</table>
+<p>This isn’t a Monte Carlo simulation with a lucky seed, either. Those are calculated expected values, propagating the probability distribution through successive generations of recycling and crafting.</p>
+<p>Using 31% and 24.8% instead to allow for module bonus rounding gives 71.45×, so the conclusion is effectively identical.</p>
+<h2 id="s7">4. Okay, but it’s a megabase. What if resources are practically infinite?</h2>
+<p><strong>This is the particularly interesting part of your argument.</strong></p>
+<p>You might reasonably say:</p>
+<blockquote>
+<p>Who cares about resource efficiency? I’ll just stamp out more electromagnetic plants. Recyclers take up space, power, UPS and modules too.</p>
+</blockquote>
+<p>So let’s account for the additional machinery.</p>
+<p>With the speed penalties from the quality modules, using normal-quality buildings for the comparison:</p>
+<ul>
+<li>An electromagnetic plant takes 40 seconds per quality module 3 craft.</li>
+<li>A recycler takes 9.375 seconds to recycle one quality module 3.</li>
+</ul>
+<p>For the previous example:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">No recycling</th>
+<th style="text-align: right;">Full recycling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Electromagnetic plant machine-seconds</td>
+<td style="text-align: right;">400,000</td>
+<td style="text-align: right;">634,588</td>
+</tr>
+<tr>
+<td>Recycler machine-seconds</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">219,927</td>
+</tr>
+<tr>
+<td>Total machine-seconds</td>
+<td style="text-align: right;">400,000</td>
+<td style="text-align: right;">854,515</td>
+</tr>
+<tr>
+<td>Relative machine time</td>
+<td style="text-align: right;">1×</td>
+<td style="text-align: right;">2.14×</td>
+</tr>
+<tr>
+<td>Relative legendary production</td>
+<td style="text-align: right;">1×</td>
+<td style="text-align: right;">72.15×</td>
+</tr>
+<tr>
+<td><strong>Legendary output per machine-second</strong></td>
+<td style="text-align: right;"><strong>1×</strong></td>
+<td style="text-align: right;"><strong>33.77×</strong></td>
+</tr>
+</tbody>
+</table>
+<p>In other words, even if you completely ignore the cost of the raw ingredients, and treat an electromagnetic plant and a recycler as equally expensive pieces of machinery:</p>
+<p><strong>The recycling factory produces approximately 34 times as many legendary modules per unit of production machinery.</strong></p>
+<p>And that’s before counting the enormous amount of additional upstream infrastructure required to supply the non-recycling factory with fresh quality module 2s, circuits, superconductors, etc.</p>
+<p>That doesn’t necessarily translate to 34× better UPS — sorting, logistics, inserters, partially utilized machines, and other overhead matter — but it makes a pretty compelling case against simply stamping out more conventional production.</p>
+<h2 id="s8">5. What if you want to keep some of your modules?</h2>
+<p>This is where your intuition about using the lower-quality modules initially makes a lot of sense.</p>
+<p>I also calculated the outcome of recycling only certain qualities.</p>
+<p>Same 10,000 fresh crafts, same endgame setup:</p>
+<table>
+<thead>
+<tr>
+<th>Recycling policy</th>
+<th style="text-align: right;">Expected legendaries</th>
+<th style="text-align: right;">Improvement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recycle nothing</td>
+<td style="text-align: right;">4.69</td>
+<td style="text-align: right;">1×</td>
+</tr>
+<tr>
+<td>Only recycle epic</td>
+<td style="text-align: right;">14.19</td>
+<td style="text-align: right;">3.03×</td>
+</tr>
+<tr>
+<td>Recycle rare and epic</td>
+<td style="text-align: right;">53.62</td>
+<td style="text-align: right;">11.44×</td>
+</tr>
+<tr>
+<td>Recycle uncommon, rare and epic</td>
+<td style="text-align: right;">201.83</td>
+<td style="text-align: right;">43.06×</td>
+</tr>
+<tr>
+<td>Recycle everything except legendary</td>
+<td style="text-align: right;"><strong>338.21</strong></td>
+<td style="text-align: right;"><strong>72.15×</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Notice that even recycling the normal modules is extremely valuable. It takes you from 202 to 338 legendary modules.</p>
+<p>But if your factory still has a productive use for normal modules, there’s a very good argument for keeping them until that demand is satisfied.</p>
+<p><strong>I’d implement an overflow system.</strong></p>
+<p>For example:</p>
+<ul>
+<li>Maintain a logistics network reserve of 2,000 normal quality module 3s.</li>
+<li>Maintain a smaller reserve of uncommon, rare and epic modules.</li>
+<li>Send any production above those thresholds to the upcycling loop.</li>
+<li>Never recycle legendary modules.</li>
+<li>Gradually replace the modules powering the upcycling loop itself with better ones.</li>
+</ul>
+<p>That gets you the best of both worlds.</p>
+<h2 id="s9">6. What about bootstrapping, before you have legendary modules?</h2>
+<p>It would be a bit circular to suggest you need legendary quality module 3s to make legendary quality module 3s.</p>
+<p>So I ran the same calculations using <strong>normal-quality quality module 3s</strong> in both machines.</p>
+<p>That’s 12.5% quality in the electromagnetic plant and 10% in the recycler.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">Normal QM3 setup</th>
+<th style="text-align: right;">Legendary QM3 setup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Without recycling</td>
+<td style="text-align: right;">1.875</td>
+<td style="text-align: right;">4.688</td>
+</tr>
+<tr>
+<td>With recycling</td>
+<td style="text-align: right;">40.69</td>
+<td style="text-align: right;">338.21</td>
+</tr>
+<tr>
+<td>Improvement per fresh ingredient</td>
+<td style="text-align: right;"><strong>21.70×</strong></td>
+<td style="text-align: right;"><strong>72.15×</strong></td>
+</tr>
+<tr>
+<td>Improvement per machine-second</td>
+<td style="text-align: right;"><strong>10.05×</strong></td>
+<td style="text-align: right;"><strong>33.77×</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Recycling is still overwhelmingly worthwhile.</p>
+<p>And improving the quality of your quality modules has a particularly powerful compounding effect because you’re improving the odds on <em>every generation</em> of the recycling loop.</p>
+<h2 id="s10">7. Why the maths works out so dramatically</h2>
+<p>The reason is essentially that the game’s quality probabilities are extremely nonlinear.</p>
+<p>Imagine you’re trying to get from normal to legendary with a 30% quality machine.</p>
+<p>Doing it in a single craft requires:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.30</mn><mo>×</mo><mn>0.10</mn><mo>×</mo><mn>0.10</mn><mo>×</mo><mn>0.10</mn><mo>=</mo><mn>0.0003</mn></mrow><annotation encoding="application/x-tex">
+0.30 \times 0.10 \times 0.10 \times 0.10
+= 0.0003
+</annotation></semantics></math></p>
+<p>But if you can spread those four upgrades over four separate operations, the probability of getting at least one upgrade on each operation is:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.30</mn><mn>4</mn></msup><mo>=</mo><mn>0.0081</mn></mrow><annotation encoding="application/x-tex">
+0.30^4 = 0.0081
+</annotation></semantics></math></p>
+<p>That’s already 27 times as probable, before accounting for ingredient losses, differing machine quality bonuses, or the many other possible paths to legendary.</p>
+<p>Recycling destroys most of your material, but it <strong>preserves accumulated quality progress</strong> on the material that survives and gives it fresh opportunities to upgrade.</p>
+<p>That’s the fundamental advantage.</p>
+<h2 id="s11">8. Is recycling <em>ever</em> a waste?</h2>
+<p>There are some important qualifications.</p>
+<p>Recycling unwanted modules is not necessarily the globally optimal way to manufacture legendary modules from raw ore.</p>
+<p>For example, you could instead:</p>
+<ul>
+<li>Quality farm intermediate ingredients.</li>
+<li>Produce legendary circuits through other upcycling chains.</li>
+<li>Produce legendary superconductors separately.</li>
+<li>Assemble legendary modules directly from legendary ingredients.</li>
+<li>Exploit other recipes with more favourable productivity bonuses.</li>
+</ul>
+<p>If somebody is arguing that <strong>there are better ways to acquire legendary ingredients than recycling finished modules</strong>, they could absolutely be right. That would require comparing entire production chains, rather than just the final manufacturing stage.</p>
+<p>But if they’re arguing that <strong>once you have an unwanted pile of non-legendary modules, recycling them is a waste compared with simply making more normal modules</strong>, the maths very strongly disagrees.</p>
+<hr />
+<h2 id="s12">Verdict</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Higher-quality ingredients have fewer successive rolls to reach legendary</td>
+<td>✅ Correct</td>
+</tr>
+<tr>
+<td>Epic items have a flat 10% chance to upgrade</td>
+<td>❌ It’s the machine’s full quality bonus</td>
+</tr>
+<tr>
+<td>Recycling destroys most of your ingredients</td>
+<td>✅ Correct</td>
+</tr>
+<tr>
+<td>Therefore recycling is inefficient for legendary production</td>
+<td>❌ Incorrect in this example</td>
+</tr>
+<tr>
+<td>You should use lower-quality modules before recycling excess</td>
+<td>✅ Sensible</td>
+</tr>
+<tr>
+<td>Infinite scalability makes recycling pointless</td>
+<td>❌ Recycling also wins on production machinery efficiency</td>
+</tr>
+<tr>
+<td>Recycling finished products is always the best possible quality strategy</td>
+<td>⚠️ Not established</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Faith wins this one.</strong> If anything, she’s underselling how good her approach is.</p>
+<p>I left the calculation script in <a href="factorio-quality.py"><code>factorio-quality.py</code></a> if either of you wants to play with the numbers. It uses only standard Python, and you can change the crafting quality, recycling quality, and minimum quality to recycle.</p>
+</article><a href="#s0">Back to top ↑</a></main></div></body></html>
